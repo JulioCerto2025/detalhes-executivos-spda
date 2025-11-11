@@ -1691,8 +1691,7 @@ type CaptorPlanData = {
         preserveAspectRatio="xMidYMid meet" className={isMeasuring ? 'cursor-crosshair' : 'cursor-grab'}
         onMouseDown={handleMouseDown} onMouseMove={handleMouseMove} onMouseUp={handleMouseUpOrLeave} onMouseLeave={handleMouseUpOrLeave} onWheel={handleWheel} onContextMenu={(e) => e.preventDefault()}
       >
-        <line x1={viewBox.x-viewBox.width} y1="0" x2={viewBox.width*2 + viewBox.x} y2="0" stroke="#475569" strokeWidth={STROKE_SCALE * 0.8} />
-        <line x1="0" y1={viewBox.y-viewBox.height} x2="0" y2={viewBox.height*2 + viewBox.y} stroke="#475569" strokeWidth={STROKE_SCALE * 0.8} />
+        {/* Guias centrais removidas — não renderizar em nenhum modo */}
         
         {renderBuildingPlan()}
         {renderMeasurementLayer()}

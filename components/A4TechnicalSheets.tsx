@@ -210,7 +210,7 @@ const A4TechnicalSheets: React.FC<A4TechnicalSheetsProps> = (props) => {
         style={{ transform: `scale(${fitScale})`, transformOrigin: 'top center' }}
       >
         {/* Página 1 */}
-        <div className="a4-page flex-none shrink-0 relative overflow-hidden bg-white border border-slate-700 print:border-black rounded-none w-[794px] h-[1123px] p-6 print:p-10 break-after-page">
+        <div className="a4-page flex-none shrink-0 relative overflow-hidden bg-white rounded-none w-[794px] h-[1123px] p-6 print:p-10 break-after-page">
           <div className="mb-3 flex items-center justify-between">
             <div className="text-sky-700 print:text-black text-sm font-semibold">Planta — Captação, Descidas e Aterramento</div>
             <div className="text-[11px] text-slate-900 print:text-black">{projectName} • NP {level}</div>
@@ -224,11 +224,11 @@ const A4TechnicalSheets: React.FC<A4TechnicalSheetsProps> = (props) => {
               captors={protectionData?.captors}
               selectedIds={new Set<string>()}
               onSelectCaptor={() => {}}
-              isMeasuring={isMeasuringPlan}
+              isMeasuring={false}
               onToggleMeasurement={() => setIsMeasuringPlan(v => !v)}
               onAddDimension={addPlanDimension}
               onClearDimensions={clearPlanDimensions}
-              dimensions={dimensionsPlan}
+              dimensions={[]}
               selectedDimensionId={selectedDimPlanId}
               onSelectDimension={setSelectedDimPlanId}
               viewBox={planVB}
@@ -236,9 +236,9 @@ const A4TechnicalSheets: React.FC<A4TechnicalSheetsProps> = (props) => {
               getInitialViewBox={() => ({ x: -buildingWidth/2 - buildingWidth*0.1, y: -buildingDepth/2 - buildingDepth*0.1, width: buildingWidth*1.2, height: buildingDepth*1.2 })}
               hasUnprotectedZones={false}
               showCaptors={true}
-              showProtectionZones={true}
+              showProtectionZones={false}
               showStatusOverlay={false}
-              showGroundElectrode={true}
+              showGroundElectrode={false}
               electrodeOffset={electrodeOffset}
               supplementType={rodsRequired > 0 ? 'vertical' : null}
               verticalRodCount={rodsRequired}
@@ -254,6 +254,7 @@ const A4TechnicalSheets: React.FC<A4TechnicalSheetsProps> = (props) => {
               hideHeader={true}
               lineWeightFactor={1.6}
               buildingFillColor="none"
+              autoDimensions={false}
             />
           </div>
           {/* Legenda discreta de símbolos */}
@@ -363,7 +364,7 @@ const A4TechnicalSheets: React.FC<A4TechnicalSheetsProps> = (props) => {
         </div>
 
         {/* Página 3 */}
-        <div className="a4-page flex-none shrink-0 relative overflow-hidden bg-white border border-slate-700 print:border-black rounded-none w-[794px] h-[1123px] p-6 print:p-10">
+        <div className="a4-page flex-none shrink-0 relative overflow-hidden bg-white rounded-none w-[794px] h-[1123px] p-6 print:p-10">
           <div className="mb-3 flex items-center justify-between">
             <div className="text-sky-700 print:text-black text-sm font-semibold">Lista de Materiais</div>
             <div className="text-[11px] text-slate-900 print:text-black">{projectName} • NP {level}</div>
@@ -413,11 +414,26 @@ const A4TechnicalSheets: React.FC<A4TechnicalSheetsProps> = (props) => {
         @media print {
           html, body, #root { height: auto; }
           .break-after-page { page-break-after: always; }
-          /* Remover escala na impressão */
+          /* Remover escala na impressão (para não truncar) */
           [style*='transform'] { transform: none !important; }
           /* No papel, exibir cada página isolada (sem grid lado a lado) */
           .pages-grid { display: block !important; }
           .pages-grid > div { page-break-after: always; }
+          .pages-grid > div:last-child { page-break-after: auto; }
+          /* Garantir que nenhum container use barras de rolagem na impressão */
+          .overflow-auto, .overflow-hidden { overflow: visible !important; }
+          .pages-grid, .pages-grid * { overflow: visible !important; }
+          body { margin: 0 !important; }
+          #root { width: auto !important; height: auto !important; }
+          /* Remover quaisquer bordas nas páginas ao imprimir */
+          .a4-page { border: none !important; box-shadow: none !important; }
+
+          /* Garantir formato exato da página A4 e evitar cortes */
+          .a4-page { width: 210mm !important; height: 297mm !important; overflow: visible !important; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          /* Não permitir que conteúdos internos criem barras de rolagem no papel */
+          .a4-page .overflow-auto, .a4-page .overflow-hidden { overflow: visible !important; }
+          /* Evitar que elementos internos sejam quebrados de forma incorreta */
+          .a4-page * { page-break-inside: avoid; }
         }
         /* Em tela, cada página cria contexto de empilhamento para evitar sobreposição interna */
         .a4-page { isolation: isolate; }
