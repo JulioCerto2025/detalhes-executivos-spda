@@ -1,0 +1,5 @@
+{
+  "name": "Detalhes Executivos SPDA",
+  "description": "Uma aplicação web para dimensionar o volume de proteção de um mastro captor de raios (SPDA) utilizando o método da esfera rolante.",
+  "requestFramePermissions": []
+}
