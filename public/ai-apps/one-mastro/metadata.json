@@ -1,0 +1,5 @@
+{
+  "name": "1 Mastro -  SPDA - Esfera Rolante 19102025 2200",
+  "description": "Uma aplicação web para dimensionar o volume de proteção de um único mastro captor de raios (SPDA) utilizando o método da esfera rolante, conforme a NBR 5419-3.",
+  "requestFramePermissions": []
+}

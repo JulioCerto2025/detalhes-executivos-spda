@@ -7,6 +7,9 @@ import ProtectionVisualizer, { ViewBox } from './components/ProtectionVisualizer
 import PlanViewVisualizer from './components/PlanViewVisualizer';
 import ReportModal from './components/ReportModal';
 import TechnicalSheet from './components/TechnicalSheet';
+import GoogleAiOneMastro from './components/GoogleAIApps/AppOneMastro';
+import GoogleAiDoisMastros from './components/GoogleAIApps/AppDoisMastros';
+import IAParametersPanel, { IAOneParams, IATwoParams } from './components/GoogleAIApps/IAParametersPanel';
 import { LightningIcon } from './components/icons/LightningIcon';
 import { WarningIcon } from './components/icons/WarningIcon';
 import { DownloadIcon } from './components/icons/DownloadIcon';
@@ -49,8 +52,20 @@ function App() {
     'Captação',
     'Descidas',
     'Aterramento',
+    'IA: 1 Mastro',
+    'IA: 2 Mastros',
     'Prancha',
     'Resultados',
+  ], []);
+  // Etapas consideradas no contador (exclui "Resultados")
+  const ETAPAS = useMemo(() => [
+    'Desenho Técnico',
+    'Captação',
+    'Descidas',
+    'Aterramento',
+    'IA: 1 Mastro',
+    'IA: 2 Mastros',
+    'Prancha',
   ], []);
   const [activeTab, setActiveTab] = useState<number>(0);
   const isDimensionTab = useMemo(() => {
@@ -63,6 +78,13 @@ function App() {
   const isDPSsTab = useMemo(() => TABS[activeTab] === 'DPSs', [TABS, activeTab]);
   const isPranchaTab = useMemo(() => TABS[activeTab] === 'Prancha', [TABS, activeTab]);
   const isResultadosTab = useMemo(() => TABS[activeTab] === 'Resultados', [TABS, activeTab]);
+  const isAITab = useMemo(() => {
+    const current = TABS[activeTab];
+    return current === 'IA: 1 Mastro' || current === 'IA: 2 Mastros';
+  }, [TABS, activeTab]);
+  const isCaptacaoTab = useMemo(() => TABS[activeTab] === 'Captação', [TABS, activeTab]);
+  const isDesenhoTecnicoTab = useMemo(() => TABS[activeTab] === 'Desenho Técnico', [TABS, activeTab]);
+  const etapaIndex = useMemo(() => ETAPAS.indexOf(TABS[activeTab]), [ETAPAS, TABS, activeTab]);
   const goPrevTab = useCallback(() => setActiveTab(t => Math.max(0, t - 1)), []);
   const goNextTab = useCallback(() => setActiveTab(t => Math.min(TABS.length - 1, t + 1)), [TABS.length]);
 
@@ -87,6 +109,33 @@ const [buildingHeightInput, setBuildingHeightInput] = useState<string>(() => (29
   const [heightOverrideInputs, setHeightOverrideInputs] = useState<Record<string, string>>({});
   
   const [selectedCaptorIds, setSelectedCaptorIds] = useState<Set<string>>(new Set());
+
+  // ---- IA parameters (controlled for embedded panel) ----
+  const [iaOneParams, setIaOneParams] = useState<IAOneParams>({
+    mastHeight: 15,
+    showObject: true,
+    objectWidth: 5,
+    objectHeight: 5,
+    objectOffsetX: 7.5,
+    equipotentialDistance: 5,
+    sliderMin: -20,
+    sliderMax: 20,
+  });
+  const [iaOneComputed, setIaOneComputed] = useState<{ protectionRadius?: number; lengthL?: number; requiredSafetyDistance?: number } | null>(null);
+
+  const [iaTwoParams, setIaTwoParams] = useState<IATwoParams>({
+    mastHeight: 2.5,
+    distance: 7,
+    showObject: true,
+    objectWidth: 2,
+    objectHeight: 2.15,
+    objectDepth: 2,
+    objectOffsetX: 0,
+    conductorLengthL: 2,
+    sliderMin: -10,
+    sliderMax: 10,
+  });
+  const [iaTwoComputed, setIaTwoComputed] = useState<{ protectionRadius1?: number; protectionRadius2?: number } | null>(null);
   
   const [isMeasuring, setIsMeasuring] = useState(false);
   const [planDimensions, setPlanDimensions] = useState<Dimension[]>([]);
@@ -550,49 +599,43 @@ const [downConductors, setDownConductors] = useState<number>(6);
   return (
     <>
     <main className="h-screen overflow-hidden bg-slate-900 text-slate-200 font-sans">
+
       <div className={"h-full w-full max-w-[1920px] mx-auto grid grid-cols-1 " + (isPranchaTab ? "lg:grid-cols-1" : "lg:grid-cols-[380px_1fr]") + " gap-4 p-4"}>
         {!isPranchaTab && (
         <aside className="h-full flex flex-col gap-4 overflow-hidden pr-2 text-sm">
           <header>
-              <div className="flex items-center gap-3">
-                  <LightningIcon className="w-7 h-7 text-yellow-400" />
-                  <h1 className="text-2xl font-bold text-sky-400">
-                    SPDA - Detalhes Executivos
-                  </h1>
-                  
-              </div>
-              {/* Barra de abas compacta com navegação */}
-              <div className="mt-3 flex items-center gap-2">
-                <button
-                  aria-label="Aba anterior"
-                  onClick={goPrevTab}
-                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-50"
-                  disabled={activeTab === 0}
-                >
-                  ←
-                </button>
-                <div className="flex-1 flex items-center justify-center gap-3">
-                  <span className="text-xs text-slate-300 font-medium">
-                    {activeTab + 1}/{TABS.length}
-                  </span>
-                  <span className="px-3 py-1 rounded-full text-xs whitespace-nowrap border bg-sky-700/60 border-sky-500 text-white">
-                    {TABS[activeTab]}
-                  </span>
-                </div>
-                <button
-                  aria-label="Próxima aba"
-                  onClick={goNextTab}
-                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-50"
-                  disabled={activeTab === TABS.length - 1}
-                >
-                  →
-                </button>
-              </div>
+            <div className="flex items-center gap-2">
+              <button
+                aria-label="Aba anterior"
+                onClick={goPrevTab}
+                className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-50"
+                disabled={activeTab === 0}
+              >
+                ←
+              </button>
+              <LightningIcon className="w-5 h-5 text-yellow-400" />
+              <h1 className="text-xl font-bold text-sky-400 flex items-center gap-2">
+                <span>SPDA</span>
+                <span>-</span>
+                <span className="whitespace-nowrap">{(TABS[activeTab] || '').replace(/^IA:\s*/, '')}</span>
+                <span>-</span>
+                {etapaIndex >= 0 && (
+                  <span>{etapaIndex + 1}/{ETAPAS.length}</span>
+                )}
+              </h1>
+              <div className="flex-1" />
+              <button
+                aria-label="Próxima aba"
+                onClick={goNextTab}
+                className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-50"
+                disabled={activeTab === TABS.length - 1}
+              >
+                →
+              </button>
+            </div>
           </header>
-          
-          
           <div className="flex-grow flex flex-col gap-4">
-            {/* Conteúdo em comum permanece por enquanto; mostra apenas a aba atual no cabeçalho */}
+            {/* Cabeçalho restaurado na sidebar */}
 
             {hasUnprotectedZones && (
               <div className="bg-fuchsia-900/50 border border-fuchsia-600 p-3 rounded-lg flex items-center gap-3">
@@ -603,40 +646,57 @@ const [downConductors, setDownConductors] = useState<number>(6);
               </div>
             )}
 
+            {isAITab && (
+              <IAParametersPanel
+                mode={TABS[activeTab] === 'IA: 1 Mastro' ? 'one' : 'two'}
+                one={TABS[activeTab] === 'IA: 1 Mastro' ? iaOneParams : undefined}
+                two={TABS[activeTab] === 'IA: 2 Mastros' ? iaTwoParams : undefined}
+                onChange={(next) => {
+                  if (TABS[activeTab] === 'IA: 1 Mastro') {
+                    setIaOneParams((prev) => ({ ...prev, ...next } as IAOneParams));
+                  } else {
+                    setIaTwoParams((prev) => ({ ...prev, ...next } as IATwoParams));
+                  }
+                }}
+                protectionLevel={level}
+                computedOne={TABS[activeTab] === 'IA: 1 Mastro' ? iaOneComputed : undefined}
+                onGenerateReport={handleGenerateReport}
+              />
+            )}
+
             {isDimensionTab ? (
               <div className="bg-slate-800/50 border border-slate-700/50 p-4 rounded-lg">
-                <h2 className="text-base font-semibold text-sky-400 mb-4 border-b border-slate-700 pb-2">Dimensões da Edificação</h2>
-                {!isAterramentoTab ? (
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="flex flex-col gap-1">
-                      <label htmlFor="buildingWidth" className="text-slate-400 text-xs">Haltura (m)</label>
-                      <input id="buildingWidth" aria-label="Haltura (m)" placeholder="Haltura (m)" type="text" value={buildingWidthInput} onChange={(e) => { const v = e.target.value; setBuildingWidthInput(v); const n = parseLocaleNumber(v); if (n !== null) setBuildingWidth(n); }} onBlur={() => { const n = parseLocaleNumber(buildingWidthInput); setBuildingWidthInput((n ?? buildingWidth).toLocaleString('pt-BR')); }} className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-white text-sm" />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <label htmlFor="buildingDepth" className="text-slate-400 text-xs">Profundidade (m)</label>
-                      <input id="buildingDepth" aria-label="Profundidade (m)" placeholder="Profundidade (m)" type="text" value={buildingDepthInput} onChange={(e) => { const v = e.target.value; setBuildingDepthInput(v); const n = parseLocaleNumber(v); if (n !== null) setBuildingDepth(n); }} onBlur={() => { const n = parseLocaleNumber(buildingDepthInput); setBuildingDepthInput((n ?? buildingDepth).toLocaleString('pt-BR')); }} className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-white text-sm" />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <label htmlFor="buildingHeight" className="text-slate-400 text-xs">Altura (m)</label>
-                      <input id="buildingHeight" aria-label="Altura (m)" placeholder="Altura (m)" type="text" value={buildingHeightInput} onChange={(e) => { const v = e.target.value; setBuildingHeightInput(v); const n = parseLocaleNumber(v); if (n !== null) setBuildingHeight(n); }} onBlur={() => { const n = parseLocaleNumber(buildingHeightInput); setBuildingHeightInput((n ?? buildingHeight).toLocaleString('pt-BR')); }} className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-white text-sm" />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-3 gap-2 text-xs">
-                    <div className="bg-slate-800/50 rounded p-2 whitespace-nowrap overflow-x-auto">
-<span className="block text-slate-400 whitespace-nowrap">Haltura (m)</span>
-                      <span className="block text-white font-semibold whitespace-nowrap">{buildingWidth.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m</span>
-                    </div>
-                    <div className="bg-slate-800/50 rounded p-2 whitespace-nowrap overflow-x-auto">
-<span className="block text-slate-400 whitespace-nowrap">Profundidade (m)</span>
-                      <span className="block text-white font-semibold whitespace-nowrap">{buildingDepth.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m</span>
-                    </div>
-                    <div className="bg-slate-800/50 rounded p-2 whitespace-nowrap overflow-x-auto">
-<span className="block text-slate-400 whitespace-nowrap">Altura (m)</span>
-                      <span className="block text-white font-semibold whitespace-nowrap">{buildingHeight.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m</span>
-                    </div>
-                  </div>
+                {!isAterramentoTab && (
+                  <h2 className="text-base font-semibold text-sky-400 mb-4 border-b border-slate-700 pb-2">Parâmetros de Entrada</h2>
                 )}
+                {!isAterramentoTab ? (
+                  <>
+                    <div className="mb-4">
+                      <label htmlFor="protectionLevel" className="block text-xs font-medium text-slate-300 mb-1">Nível de Proteção</label>
+                      <select id="protectionLevel" value={level} onChange={(e) => setLevel(e.target.value as ProtectionLevel)} className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition">
+                        <option value="I">{`Nível I (R = ${SPHERE_RADII['I']}m)`}</option>
+                        <option value="II">{`Nível II (R = ${SPHERE_RADII['II']}m)`}</option>
+                        <option value="III">{`Nível III (R = ${SPHERE_RADII['III']}m)`}</option>
+                        <option value="IV">{`Nível IV (R = ${SPHERE_RADII['IV']}m)`}</option>
+                      </select>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="flex flex-col gap-1">
+                        <label htmlFor="buildingWidth" className="text-slate-400 text-xs">Largura (m)</label>
+                        <input id="buildingWidth" aria-label="Largura (m)" placeholder="Largura (m)" type="text" value={buildingWidthInput} onChange={(e) => { const v = e.target.value; setBuildingWidthInput(v); const n = parseLocaleNumber(v); if (n !== null) setBuildingWidth(n); }} onBlur={() => { const n = parseLocaleNumber(buildingWidthInput); setBuildingWidthInput((n ?? buildingWidth).toLocaleString('pt-BR')); }} className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-white text-sm" />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <label htmlFor="buildingDepth" className="text-slate-400 text-xs">Profundidade (m)</label>
+                        <input id="buildingDepth" aria-label="Profundidade (m)" placeholder="Profundidade (m)" type="text" value={buildingDepthInput} onChange={(e) => { const v = e.target.value; setBuildingDepthInput(v); const n = parseLocaleNumber(v); if (n !== null) setBuildingDepth(n); }} onBlur={() => { const n = parseLocaleNumber(buildingDepthInput); setBuildingDepthInput((n ?? buildingDepth).toLocaleString('pt-BR')); }} className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-white text-sm" />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <label htmlFor="buildingHeight" className="text-slate-400 text-xs">Altura (m)</label>
+                        <input id="buildingHeight" aria-label="Altura (m)" placeholder="Altura (m)" type="text" value={buildingHeightInput} onChange={(e) => { const v = e.target.value; setBuildingHeightInput(v); const n = parseLocaleNumber(v); if (n !== null) setBuildingHeight(n); }} onBlur={() => { const n = parseLocaleNumber(buildingHeightInput); setBuildingHeightInput((n ?? buildingHeight).toLocaleString('pt-BR')); }} className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-white text-sm" />
+                      </div>
+                    </div>
+                  </>
+                ) : null}
                 {isAterramentoTab && (
                   <div className="mt-4 bg-slate-900/50 border border-slate-700 rounded-lg p-3 space-y-2">
                     <h3 className="text-sm font-semibold text-green-400">Eletrodo de Aterramento (Anel Perimetral)</h3>
@@ -800,25 +860,29 @@ const [downConductors, setDownConductors] = useState<number>(6);
                         </label>
                       </div>
                     </div>
-                    <p className="text-[11px] text-slate-400">Esses dados serão utilizados no carimbo da etapa 5 (Prancha Técnica).</p>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="bg-slate-800/50 border border-slate-700/50 p-4 rounded-lg">
-                <h2 className="text-base font-semibold text-sky-400 mb-4 border-b border-slate-700 pb-2">Parâmetros de Entrada</h2>
-                <div className="space-y-4">
-                  <div>
-                    <label htmlFor="protectionLevel" className="block text-xs font-medium text-slate-300 mb-1">Nível de Proteção</label>
-                    <select id="protectionLevel" value={level} onChange={(e) => setLevel(e.target.value as ProtectionLevel)} className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition">
-                      {Object.values(ProtectionLevel).map((lvl) => (<option key={lvl} value={lvl}>Nível {lvl} (R = {SPHERE_RADII[lvl]}m)</option>))}
-                    </select>
+              isDesenhoTecnicoTab && (
+                <div className="bg-slate-800/50 border border-slate-700/50 p-4 rounded-lg">
+                  <h2 className="text-base font-semibold text-sky-400 mb-4 border-b border-slate-700 pb-2">Parâmetros de Entrada</h2>
+                  <div className="space-y-4">
+                    <div>
+                      <label htmlFor="protectionLevel" className="block text-xs font-medium text-slate-300 mb-1">Nível de Proteção</label>
+                      <select id="protectionLevel" value={level} onChange={(e) => setLevel(e.target.value as ProtectionLevel)} className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition">
+                        <option value="I">{`Nível I (R = ${SPHERE_RADII['I']}m)`}</option>
+                        <option value="II">{`Nível II (R = ${SPHERE_RADII['II']}m)`}</option>
+                        <option value="III">{`Nível III (R = ${SPHERE_RADII['III']}m)`}</option>
+                        <option value="IV">{`Nível IV (R = ${SPHERE_RADII['IV']}m)`}</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
-              </div>
+              )
             )}
 
-            {!isDimensionTab && !isDescidasTab && (
+            {!isDimensionTab && !isDescidasTab && !isAITab && (
             <div className="bg-slate-800/50 border border-slate-700/50 p-4 rounded-lg flex-1 flex flex-col">
               <h2 className="text-base font-semibold text-yellow-400 mb-3 border-b border-slate-700 pb-2">Configuração dos Captores</h2>
               <div className='space-y-3'>
@@ -855,11 +919,7 @@ const [downConductors, setDownConductors] = useState<number>(6);
                       <input type="text" value={heightOverrideInputs[captor.id] ?? (heightOverrides[captor.id] ?? standardCaptorHeight).toLocaleString('pt-BR')} onChange={e => { const v = e.target.value; setHeightOverrideInputs(prev => ({...prev, [captor.id]: v})); const n = parseLocaleNumber(v); if (n !== null) handleHeightOverride(captor.id, n); }} onBlur={() => { const v = heightOverrideInputs[captor.id] ?? ''; const n = parseLocaleNumber(v); const formatted = (n ?? (heightOverrides[captor.id] ?? standardCaptorHeight)).toLocaleString('pt-BR'); setHeightOverrideInputs(prev => ({...prev, [captor.id]: formatted})); }} className="w-full bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-white text-center" placeholder="Ex.: 2,0" />
                     </div>
                   ))
-                ) : (
-                  <div className="text-center text-slate-500 text-xs py-4 px-2 h-full flex items-center justify-center">
-                    <p>Clique nos captores na "Vista Aérea (Planta)" para selecioná-los e editar suas alturas.</p>
-                  </div>
-                )}
+                ) : null}
               </div>
               {captorHeightError && <p className="text-xs text-red-400 mt-2">{captorHeightError}</p>}
             </div>
@@ -957,9 +1017,84 @@ const [downConductors, setDownConductors] = useState<number>(6);
               // Cotas medidas nas etapas 1–4
               initialPlanDimensions={planDimensions}
             />
+          ) : isAITab ? (
+            <div className="w-full h-full">
+              {TABS[activeTab] === 'IA: 1 Mastro' ? (
+                <GoogleAiOneMastro
+                  onBack={goPrevTab}
+                  onNext={goNextTab}
+                  protectionLevel={level}
+                  stepLabel={TABS[activeTab]}
+                  stepNumber={activeTab + 1}
+                  // Controlled values from left panel
+                  mastHeight={iaOneParams.mastHeight}
+                  showObject={iaOneParams.showObject}
+                  objectWidth={iaOneParams.objectWidth}
+                  objectHeight={iaOneParams.objectHeight}
+                  objectOffsetX={iaOneParams.objectOffsetX}
+                  equipotentialDistance={iaOneParams.equipotentialDistance}
+                  hideLeftPanel={true}
+                  onDataChange={(data) => {
+                    setIaOneComputed((prev) => {
+                      const next = {
+                        protectionRadius: data.protectionRadius,
+                        lengthL: (data as any).lengthL,
+                        requiredSafetyDistance: (data as any).requiredSafetyDistance,
+                      };
+                      const same =
+                        prev?.protectionRadius === next.protectionRadius &&
+                        prev?.lengthL === next.lengthL &&
+                        prev?.requiredSafetyDistance === next.requiredSafetyDistance;
+                      return same ? prev : next;
+                    });
+                    const radius = data.protectionRadius || 10;
+                    const min = -radius * 1.5;
+                    const max = radius * 1.5;
+                    setIaOneParams((prev) => {
+                      if (prev.sliderMin === min && prev.sliderMax === max) return prev;
+                      return { ...prev, sliderMin: min, sliderMax: max };
+                    });
+                  }}
+                />
+              ) : (
+                <GoogleAiDoisMastros
+                  onBack={goPrevTab}
+                  onNext={goNextTab}
+                  protectionLevel={level}
+                  stepLabel={TABS[activeTab]}
+                  stepNumber={activeTab + 1}
+                  // Controlled values from left panel
+                  mastHeight={iaTwoParams.mastHeight}
+                  distance={iaTwoParams.distance}
+                  showObject={iaTwoParams.showObject}
+                  objectWidth={iaTwoParams.objectWidth}
+                  objectHeight={iaTwoParams.objectHeight}
+                  objectDepth={iaTwoParams.objectDepth}
+                  objectOffsetX={iaTwoParams.objectOffsetX}
+                  conductorLengthL={iaTwoParams.conductorLengthL}
+                  hideSidebar={true}
+                  onDataChange={(data) => {
+                    setIaTwoComputed((prev) => {
+                      const same = (prev?.protectionRadius1 === data.protectionRadius1) && (prev?.protectionRadius2 === data.protectionRadius2);
+                      if (same) return prev;
+                      return { protectionRadius1: data.protectionRadius1, protectionRadius2: data.protectionRadius2 };
+                    });
+                    const maxR = Math.max(data.protectionRadius1 || 0, data.protectionRadius2 || 0);
+                    const totalW = (data.distance || iaTwoParams.distance) / 2 + maxR;
+                    const min = -totalW * 1.2;
+                    const max = totalW * 1.2;
+                    setIaTwoParams((prev) => {
+                      if (prev.sliderMin === min && prev.sliderMax === max) return prev;
+                      return { ...prev, sliderMin: min, sliderMax: max };
+                    });
+                  }}
+                />
+              )}
+            </div>
           ) : !isResultadosTab ? (
             <>
-              <div className="flex-[23] flex flex-col min-h-0">
+              <div className="flex-[23] flex flex-col min-h-0 bg-slate-800/50 border border-slate-700/50 rounded-lg p-4">
+                <h2 className="px-2 pb-2 text-sm font-semibold text-sky-400 border-b border-slate-700 w-full">Vista Aérea (Planta)</h2>
                   <PlanViewVisualizer
                     key={`plan-building`}
                     buildingWidth={buildingWidth}
@@ -994,25 +1129,28 @@ const [downConductors, setDownConductors] = useState<number>(6);
                     downConductorsCount={effectiveDownConductors}
                     downConductorsPositions={downConductorsPositions}
                     onDownConductorsPositionsChange={setDownConductorsPositions}
+                  hideHeader={true}
                   />
               </div>
-              <div className="flex-[9] flex flex-col min-h-0">
+              <div className="flex-[9] flex flex-col min-h-0 bg-slate-800/50 border border-slate-700/50 rounded-lg p-4">
+                <h2 className="px-2 pb-2 text-sm font-semibold text-sky-400 border-b border-slate-700 w-full">Vista Frontal (Elevação)</h2>
                 <ProtectionVisualizer
-                      key={`elevation-building`}
-                      buildingWidth={buildingWidth}
-                      buildingHeight={buildingHeight}
-                      protectionData={protectionData}
-                      sphereRadius={sphereRadius}
-                      viewBox={elevationViewBox}
-                      onViewBoxChange={setElevationViewBox}
-                      fitKey={activeTab}
-                      showCaptors={!isDimensionTab && !isDescidasTab}
-                      showProtectionZones={!isDimensionTab && !isDescidasTab && !isDistanciaSegurancaTab && !isDPSsTab && !isPranchaTab && !isResultadosTab}
-                      showBuildingFill={!isDistanciaSegurancaTab}
-                      showGroundElectrode={isAterramentoTab}
-                      electrodeOffset={electrodeOffset}
-                      electrodeDepth={electrodeDepth}
-                  />
+                        key={`elevation-building`}
+                        buildingWidth={buildingWidth}
+                        buildingHeight={buildingHeight}
+                        protectionData={protectionData}
+                        sphereRadius={sphereRadius}
+                        viewBox={elevationViewBox}
+                        onViewBoxChange={setElevationViewBox}
+                        fitKey={activeTab}
+                        showCaptors={!isDimensionTab && !isDescidasTab}
+                        showProtectionZones={!isDimensionTab && !isDescidasTab && !isDistanciaSegurancaTab && !isDPSsTab && !isPranchaTab && !isResultadosTab}
+                        showBuildingFill={!isDistanciaSegurancaTab}
+                        showGroundElectrode={isAterramentoTab}
+                        electrodeOffset={electrodeOffset}
+                        electrodeDepth={electrodeDepth}
+                        hideHeader={true}
+                    />
               </div>
             </>
           ) : (
@@ -1104,3 +1242,4 @@ const [downConductors, setDownConductors] = useState<number>(6);
 }
 
 export default App;
+            

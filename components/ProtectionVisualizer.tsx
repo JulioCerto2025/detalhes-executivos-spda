@@ -40,6 +40,7 @@ interface ProtectionVisualizerProps {
   electrodeOffset?: number; // afastamento horizontal do anel em relação ao perímetro
   electrodeDepth?: number; // profundidade enterrada abaixo do nível do solo
   fitKey?: any; // trigger para aplicar zoom-fit ao mudar de aba
+  hideHeader?: boolean; // oculta o cabeçalho interno "Vista Frontal (Elevação)"
 }
 
 const ProtectionVisualizer: React.FC<ProtectionVisualizerProps> = (props) => {
@@ -231,9 +232,11 @@ const ProtectionVisualizer: React.FC<ProtectionVisualizerProps> = (props) => {
 
   return (
     <div className="w-full h-full bg-slate-950/50 rounded-lg p-2 overflow-hidden relative group">
-        <h2 className="absolute top-2 left-3 text-xs font-semibold text-sky-300 bg-slate-900/50 px-2 py-1 rounded">
-          Vista Frontal (Elevação)
-        </h2>
+        {!props.hideHeader && (
+          <h2 className="absolute top-2 left-3 text-xs font-semibold text-sky-300 bg-slate-900/50 px-2 py-1 rounded">
+            Vista Frontal (Elevação)
+          </h2>
+        )}
       <svg
         ref={svgRef} width="100%" height="100%"
         viewBox={`${finalViewBox.x} ${finalViewBox.y} ${finalViewBox.width} ${finalViewBox.height}`}
