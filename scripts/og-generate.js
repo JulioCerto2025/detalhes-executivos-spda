@@ -5,6 +5,11 @@ import { dirname, resolve } from 'node:path';
 // Requer dependência 'sharp'.
 
 async function main() {
+  // Skip in CI/Vercel to avoid build failures due to native deps or permissions
+  if (process.env.VERCEL === '1' || process.env.CI === 'true') {
+    console.log('[og-generate] Skip in CI/Vercel environment');
+    return;
+  }
   const svgPath = resolve('public/og/edificio-construcao.svg');
   const outPath = resolve('public/og/edificio-construcao.png');
   const outDir = dirname(outPath);
@@ -19,10 +24,9 @@ async function main() {
     await writeFile(outPath, pngBuffer);
     console.log('OG PNG gerado em', outPath);
   } catch (err) {
-    console.error('Falha ao gerar OG PNG:', err);
-    process.exitCode = 1;
+    console.warn('[og-generate] Falha ao gerar OG PNG (prosseguindo sem PNG):', err?.message || err);
+    // Do not fail the build; continue gracefully
   }
 }
 
 main();
-
