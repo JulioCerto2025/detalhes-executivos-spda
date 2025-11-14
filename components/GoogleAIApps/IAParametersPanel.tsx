@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { ProtectionLevel } from '../../types';
-import { SPHERE_RADII } from '../../constants';
+import { SPHERE_RADII, SAFETY_DISTANCE_FACTOR_KI } from '../../constants';
 
 type Mode = 'one' | 'two';
 
@@ -48,13 +48,7 @@ export default function IAParametersPanel({
   onGenerateReport?: () => void;
 }) {
   const isOne = mode === 'one';
-  const KI_MAP: Record<ProtectionLevel, number> = {
-    I: 0.08,
-    II: 0.06,
-    III: 0.04,
-    IV: 0.04,
-  } as const;
-  const ki = protectionLevel ? KI_MAP[protectionLevel] : undefined;
+  const ki = protectionLevel ? SAFETY_DISTANCE_FACTOR_KI[protectionLevel] : undefined;
   const sphereRadius = protectionLevel ? SPHERE_RADII[protectionLevel] : undefined;
   const safetyTwo = useMemo(() => {
     if (!two || !ki) return null;

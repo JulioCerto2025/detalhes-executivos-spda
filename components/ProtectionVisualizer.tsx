@@ -86,10 +86,12 @@ const ProtectionVisualizer: React.FC<ProtectionVisualizerProps> = (props) => {
   // This internal viewBox is only for vertical (Y) calculations. X and Width come from props.
   const [internalVerticalView, setInternalVerticalView] = React.useState({ y: -100, height: 100 });
   
+  // Inicializa o enquadramento vertical; não reajusta ao mudar NP (sphereRadius)
+  // Reajusta apenas quando dimensões da edificação/captores mudam
   useLayoutEffect(() => {
     const initialVB = getInitialViewBox();
     setInternalVerticalView({ y: initialVB.y, height: initialVB.height });
-  }, [getInitialViewBox]);
+  }, [buildingWidth, buildingHeight, elevationCaptors]);
 
   // Fit ao abrir/alternar janela: aplica viewBox inicial (X/Width compartilhados; Y/Height locais)
   useLayoutEffect(() => {
@@ -225,7 +227,7 @@ const ProtectionVisualizer: React.FC<ProtectionVisualizerProps> = (props) => {
         )}
         <rect x={x_offset} y={0} width={buildingWidth} height={buildingHeight} fill="none" stroke="rgba(255, 255, 255, 0.9)" strokeWidth={STROKE_SCALE * 0.6} />
         {showCaptors && captors.map((c: any) => (
-            <line key={`captor-vis-${c.id}`} x1={c.x + x_offset} y1={buildingHeight} x2={c.x + x_offset} y2={c.h_total} stroke="#e2e8f0" strokeWidth={STROKE_SCALE * 1.0} />
+            <line key={`captor-vis-${c.id}`} x1={c.x + x_offset} y1={buildingHeight} x2={c.x + x_offset} y2={c.h_total} stroke="#ef4444" strokeWidth={STROKE_SCALE * 1.0} />
         ))}
     </>;
   }

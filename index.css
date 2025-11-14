@@ -1,0 +1,78 @@
+/* Papel de parede global usando a imagem enviada */
+:root {
+  /* Use um arquivo local para evitar bloqueios de origem */
+  --wallpaper-url: url('https://i.imgur.com/vdpG5uQ.jpg');
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  background-image: var(--wallpaper-url);
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-attachment: fixed;
+  /* fallback */
+  background-color: #0f172a;
+}
+
+#root { background: transparent; }
+
+/* Cards flutuantes sobrepostos ao fundo (leve, sem exagero) */
+[class*="rounded"][class*="bg-slate-800"],
+[class*="rounded"][class*="bg-slate-900"],
+[class*="rounded"][class*="bg-slate-950"],
+[class*="rounded"][class*="bg-slate-700"],
+[class*="rounded"][class*="bg-slate-800/"],
+[class*="rounded"][class*="bg-slate-900/"],
+[class*="rounded"][class*="bg-slate-950/"] {
+  backdrop-filter: blur(6px) saturate(110%);
+  -webkit-backdrop-filter: blur(6px) saturate(110%);
+  background-color: rgba(15, 23, 42, 0.50) !important; /* overlay leve */
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+  transform: translateZ(0);
+}
+
+/* Sutil efeito ao passar o mouse */
+[class*="rounded"][class*="bg-slate-"]:hover {
+  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.55);
+  transform: translateY(-1px);
+}
+
+/* Containers não úteis: tornar transparentes e remover overlay/bordas/sombra */
+main {
+  background: transparent !important;
+}
+
+[class*="bg-slate-"] {
+  background-color: transparent !important;
+}
+
+[class*="rounded"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+[class*="rounded"][class*="bg-slate-"]:hover {
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* (Revertido) Removidas regras de altura automática de grid e colapso de divs vazias */
+
+/* (Revertido) Removidas regras de restrição de flex nos cards de formulário */
+
+/* (Revertido) Removidas regras que evitavam altura cheia em wrappers */
+
+/* (Revertido) Removido limite de 50vh nos cards principais */
+
+/* Step title em vermelho suave com contorno preto sutil */
+.step-title {
+  color: #f87171; /* red-400 (mais intenso, sem ficar berrante) */
+  font-weight: 700;
+}

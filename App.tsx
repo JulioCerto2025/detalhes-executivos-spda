@@ -195,6 +195,12 @@ const [buildingHeightInput, setBuildingHeightInput] = useState<string>(() => (29
   const [rodsXCount, setRodsXCount] = useState<number>(0);
   const [rodsYCount, setRodsYCount] = useState<number>(0);
 const [downConductors, setDownConductors] = useState<number>(6);
+// Entrada livre para descidas: não formatar enquanto digita
+const [downConductorsInput, setDownConductorsInput] = useState<string>(() => (6).toLocaleString('pt-BR'));
+useEffect(() => {
+  // Sincroniza visual com estado numérico quando este muda por lógica interna
+  setDownConductorsInput(downConductors > 0 ? downConductors.toLocaleString('pt-BR') : '');
+}, [downConductors]);
   const [syncWithDownConductors, setSyncWithDownConductors] = useState<boolean>(false);
   // Escolha de complementação
   const [supplementChoice, setSupplementChoice] = useState<'vertical' | 'horizontal'>('vertical');
@@ -249,7 +255,7 @@ const [downConductors, setDownConductors] = useState<number>(6);
   const [downConductorsPositions, setDownConductorsPositions] = useState<{ x: number; y: number }[] | null>(null);
 
   const sphereRadius = useMemo(() => SPHERE_RADII[level], [level]);
-  const maxTotalHeight = useMemo(() => sphereRadius, [sphereRadius]);
+  const maxTotalHeight = useMemo(() => sphereRadius * 2, [sphereRadius]);
   
   const [captorHeightError, setCaptorHeightError] = useState('');
 
@@ -414,9 +420,9 @@ const [downConductors, setDownConductors] = useState<number>(6);
 
   useEffect(() => {
     const hasError = captors.some(c => c.h + buildingHeight > maxTotalHeight);
-  const expectedCaptorError = hasError ? `Altura total deve ser <= R (${maxTotalHeight.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}m)` : '';
+    const expectedCaptorError = hasError ? `Altura total deve ser <= 2R (${maxTotalHeight.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}m)` : '';
     if (captorHeightError !== expectedCaptorError) {
-        setCaptorHeightError(expectedCaptorError);
+      setCaptorHeightError(expectedCaptorError);
     }
   }, [captors, buildingHeight, maxTotalHeight, captorHeightError]);
 
@@ -435,7 +441,7 @@ const [downConductors, setDownConductors] = useState<number>(6);
 
   const calculation = useMemo(() => {
     const R = sphereRadius;
-    if (captorHeightError || captors.length === 0) {
+    if (captors.length === 0) {
         return { 
             protectionData: { captors: [], connections: [] }, 
             errorMessage: 'Corrija os erros ou adicione um captor.',
@@ -598,7 +604,7 @@ const [downConductors, setDownConductors] = useState<number>(6);
   
   return (
     <>
-    <main className="h-screen overflow-hidden bg-slate-900 text-slate-200 font-sans">
+  <main className="h-screen overflow-hidden bg-transparent text-slate-200 font-sans">
 
       <div className={"h-full w-full max-w-[1920px] mx-auto grid grid-cols-1 " + (isPranchaTab ? "lg:grid-cols-1" : "lg:grid-cols-[380px_1fr]") + " gap-4 p-4"}>
         {!isPranchaTab && (
@@ -614,7 +620,7 @@ const [downConductors, setDownConductors] = useState<number>(6);
                 ←
               </button>
               <LightningIcon className="w-5 h-5 text-yellow-400" />
-              <h1 className="text-xl font-bold text-sky-400 flex items-center gap-2">
+              <h1 className="step-title text-xl font-bold flex items-center gap-2">
                 <span>SPDA</span>
                 <span>-</span>
                 <span className="whitespace-nowrap">{(TABS[activeTab] || '').replace(/^IA:\s*/, '')}</span>
@@ -783,8 +789,9 @@ const [downConductors, setDownConductors] = useState<number>(6);
                             <div className="grid grid-cols-2 gap-2 mt-2">
                               <div className="flex flex-col gap-1">
                                 <label className="text-slate-400" htmlFor="downConductors">Descidas (estimadas)</label>
-                                <input id="downConductors" type="text" value={downConductors}
-                                  onChange={(e)=>{ const n = parseLocaleNumber(e.target.value); setDownConductors(Math.max(0, Math.floor(n ?? 0))); }}
+                                <input id="downConductors" type="text" value={downConductorsInput}
+                                  onChange={(e)=>{ setDownConductorsInput(e.target.value); }}
+                                  onBlur={() => { const n = parseLocaleNumber(downConductorsInput); if (n === null) { setDownConductors(0); setDownConductorsInput(''); } else { const normalized = Math.max(0, Math.floor(n)); setDownConductors(normalized); setDownConductorsInput(normalized.toLocaleString('pt-BR')); } }}
                                   className="w-full bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-white text-xs" />
                               </div>
                               <div className="flex flex-col gap-1">
@@ -883,7 +890,7 @@ const [downConductors, setDownConductors] = useState<number>(6);
             )}
 
             {!isDimensionTab && !isDescidasTab && !isAITab && (
-            <div className="bg-slate-800/50 border border-slate-700/50 p-4 rounded-lg flex-1 flex flex-col">
+            <div className="bg-slate-800/50 border border-slate-700/50 p-2 rounded-lg h-1/2 flex flex-col overflow-y-auto">
               <h2 className="text-base font-semibold text-yellow-400 mb-3 border-b border-slate-700 pb-2">Configuração dos Captores</h2>
               <div className='space-y-3'>
                 <div className="grid grid-cols-2 gap-2">
@@ -909,24 +916,22 @@ const [downConductors, setDownConductors] = useState<number>(6);
                 <span>Y (m)</span>
                 <span>h (m)</span>
               </div>
-              <div className="flex-1 space-y-2 overflow-y-auto pr-2 -mr-2">
-               {selectedCaptors.length > 0 ? (
-                  selectedCaptors.map((captor) => (
-                    <div key={captor.id} className="grid grid-cols-[auto_1fr_1fr_1.2fr] gap-2 items-center text-xs">
-                      <span className="text-slate-400 text-center font-mono text-[10px] bg-slate-700/50 rounded px-1 py-0.5">{captor.id}</span>
-                      <input type="text" readOnly value={Number(captor.x).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} className="w-full bg-slate-950/50 border border-slate-700/50 rounded-md px-2 py-1 text-slate-400 text-center" />
-                      <input type="text" readOnly value={captor.y !== undefined ? Number(captor.y).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''} className="w-full bg-slate-950/50 border border-slate-700/50 rounded-md px-2 py-1 text-slate-400 text-center" />
-                      <input type="text" value={heightOverrideInputs[captor.id] ?? (heightOverrides[captor.id] ?? standardCaptorHeight).toLocaleString('pt-BR')} onChange={e => { const v = e.target.value; setHeightOverrideInputs(prev => ({...prev, [captor.id]: v})); const n = parseLocaleNumber(v); if (n !== null) handleHeightOverride(captor.id, n); }} onBlur={() => { const v = heightOverrideInputs[captor.id] ?? ''; const n = parseLocaleNumber(v); const formatted = (n ?? (heightOverrides[captor.id] ?? standardCaptorHeight)).toLocaleString('pt-BR'); setHeightOverrideInputs(prev => ({...prev, [captor.id]: formatted})); }} className="w-full bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-white text-center" placeholder="Ex.: 2,0" />
-                    </div>
-                  ))
-                ) : null}
-              </div>
+              {selectedCaptors.length > 0 ? (
+                selectedCaptors.map((captor) => (
+                  <div key={captor.id} className="grid grid-cols-[auto_1fr_1fr_1.2fr] gap-2 items-center text-xs">
+                    <span className="text-slate-400 text-center font-mono text-[10px] bg-slate-700/50 rounded px-1 py-0.5">{captor.id}</span>
+                    <input type="text" readOnly value={Number(captor.x).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} className="w-full bg-slate-950/50 border border-slate-700/50 rounded-md px-2 py-1 text-slate-400 text-center" />
+                    <input type="text" readOnly value={captor.y !== undefined ? Number(captor.y).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''} className="w-full bg-slate-950/50 border border-slate-700/50 rounded-md px-2 py-1 text-slate-400 text-center" />
+                    <input type="text" value={heightOverrideInputs[captor.id] ?? (heightOverrides[captor.id] ?? standardCaptorHeight).toLocaleString('pt-BR')} onChange={e => { const v = e.target.value; setHeightOverrideInputs(prev => ({...prev, [captor.id]: v})); const n = parseLocaleNumber(v); if (n !== null) handleHeightOverride(captor.id, n); }} onBlur={() => { const v = heightOverrideInputs[captor.id] ?? ''; const n = parseLocaleNumber(v); const formatted = (n ?? (heightOverrides[captor.id] ?? standardCaptorHeight)).toLocaleString('pt-BR'); setHeightOverrideInputs(prev => ({...prev, [captor.id]: formatted})); }} className="w-full bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-white text-center" placeholder="Ex.: 2,0" />
+                  </div>
+                ))
+              ) : null}
               {captorHeightError && <p className="text-xs text-red-400 mt-2">{captorHeightError}</p>}
             </div>
             )}
 
             {!isDimensionTab && isDescidasTab && (
-              <div className="bg-slate-800/50 border border-slate-700/50 p-4 rounded-lg flex-1 flex flex-col">
+              <div className="bg-slate-800/50 border border-slate-700/50 p-2 rounded-lg h-1/2 flex flex-col overflow-y-auto">
                 <h2 className="text-base font-semibold text-emerald-400 mb-3 border-b border-slate-700 pb-2">Descidas do SPDA</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <div className="bg-slate-900/40 rounded p-2">
@@ -945,7 +950,7 @@ const [downConductors, setDownConductors] = useState<number>(6);
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-xs">
                   <label className="flex flex-col font-medium text-slate-300">
                     Descidas (definidas)
-                    <input type="text" value={downConductors} onChange={(e)=> { const n = parseLocaleNumber(e.target.value); setDownConductors(Math.max(4, Math.floor(n ?? recommendedDownConductors))); }} className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 mt-1 text-white" />
+                    <input type="text" value={downConductorsInput} onChange={(e)=> { setDownConductorsInput(e.target.value); }} onBlur={() => { const n = parseLocaleNumber(downConductorsInput); if (n === null) { setDownConductors(0); setDownConductorsInput(''); } else { const normalized = Math.max(4, Math.floor(n)); setDownConductors(normalized); setDownConductorsInput(normalized.toLocaleString('pt-BR')); } }} className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 mt-1 text-white" />
                     <span className="text-[11px] text-slate-400 mt-1">Mínimo 4 (quinas). Se vazio, usa recomendação por NP.</span>
                   </label>
                   <div className="flex flex-col justify-center">
@@ -958,25 +963,23 @@ const [downConductors, setDownConductors] = useState<number>(6);
             )}
 
 
-            <div className="mt-auto pt-4 space-y-2">
-              {isResultadosTab && (
-                <>
-                  <button onClick={handleGenerateReport} className="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-3 px-4 rounded-lg shadow-lg shadow-sky-600/30 transition">
-                    Finalizar e Gerar Relatório
-                  </button>
-                  <button 
-                    onClick={handleExportDxf} 
-                    className="w-full flex items-center justify-center gap-2 bg-slate-600 hover:bg-slate-500 text-white font-bold py-3 px-4 rounded-lg transition"
-                  >
-                    <DownloadIcon className="w-5 h-5" />
-                    Exportar para DXF (AutoCAD)
-                  </button>
-                  {exportStatus && (
-                    <p className="text-xs text-slate-400 text-center">{exportStatus}</p>
-                  )}
-                </>
-              )}
-            </div>
+            {isResultadosTab && (
+              <div className="mt-auto pt-2 space-y-2">
+                <button onClick={handleGenerateReport} className="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-3 px-4 rounded-lg shadow-lg shadow-sky-600/30 transition">
+                  Finalizar e Gerar Relatório
+                </button>
+                <button 
+                  onClick={handleExportDxf} 
+                  className="w-full flex items-center justify-center gap-2 bg-slate-600 hover:bg-slate-500 text-white font-bold py-3 px-4 rounded-lg transition"
+                >
+                  <DownloadIcon className="w-5 h-5" />
+                  Exportar para DXF (AutoCAD)
+                </button>
+                {exportStatus && (
+                  <p className="text-xs text-slate-400 text-center">{exportStatus}</p>
+                )}
+              </div>
+            )}
           </div>
         </aside>
         )}

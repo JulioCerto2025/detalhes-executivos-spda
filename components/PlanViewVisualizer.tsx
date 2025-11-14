@@ -425,7 +425,7 @@ type CaptorPlanData = {
   };
   
   const MastCenter = ({ isSelected }: { isSelected: boolean}) => {
-    const color = isSelected ? '#facc15' : (isPrintStyle ? '#000000' : 'white');
+    const color = isSelected ? '#facc15' : (isPrintStyle ? '#000000' : '#ef4444');
     const size = BASE_FONT_SIZE * 0.8;
     const strokeWidth = BASE_STROKE_SCALE * (isPrintStyle ? 0.7 : 1.0);
     return (
